@@ -1,3 +1,5 @@
+> 团队共用制度唯一正本：[Cabinet/TEAM.md](https://github.com/smart-shadow/Cabinet/blob/main/TEAM.md)。本文件保留本项目专属职责、授权和交付边界。
+
 # X Use Contributor Notes
 
 The canonical repository is `felixlark/x-use`. It houses a read-only MCP server for the official X API v2 and the standalone X Tweaks Chrome extension in `chrome-extension/`.
