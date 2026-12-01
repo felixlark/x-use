@@ -4,6 +4,22 @@
 
 The canonical repository is `felixlark/x-use`. It houses a read-only MCP server for the official X API v2 and the standalone X Tweaks Chrome extension in `chrome-extension/`.
 
+The read-only MCP boundary and independently loadable extension are product contracts; team process does not relax them.
+
+## Team roles and governance
+
+- **Supervisor** (`主管｜x-use`) owns project scope, Issue triage, assignment, dependencies, release coordination, and routine acceptance. The user retains final acceptance where explicitly requested.
+- **Specialist** (`专员 #<Issue ID>｜<事项>`) implements the authorized work, performs proportionate verification, and writes evidence back to the canonical Issue.
+- Use the team policy in [Cabinet/TEAM.md](https://github.com/smart-shadow/Cabinet/blob/main/TEAM.md) as the shared governance source. This file owns only X Use project-specific responsibilities, authorization, and delivery boundaries.
+- Read back the actual task/thread ID, working root, model, provider, effort, and permissions from the formal runtime before work. A title or message does not grant authority or prove that a role is active.
+
+## Issue binding and shared workspace
+
+- One outcome has one canonical Issue, one responsible specialist, and one writer for each mutable scene.
+- Before substantive work, confirm the canonical Issue URL, executing task/thread ID, current writer, authorization, pauses, and pending decisions. Register the binding on the Issue and read it back. Do not infer or duplicate an Issue from a pull request, message, or the same number in another repository.
+- Preserve existing pauses, pending answers, `unknown` outcomes, uncommitted changes, and the original writer. A shared checkout, branch, index, account, or release resource has only one active writer at a time. Replacing a writer requires a safe handoff and readback; do not reset, clean, or overwrite unrelated work.
+- Keep changes within the scope of the canonical Issue. Root-rule changes use a focused PR from current `origin/main`, with scope, source, checks, and residual unknowns recorded in the PR and Issue.
+
 ## Engineering rules
 
 - Keep read access and write access separate. Do not add posting, reply, DM, follow, like, bookmark, delete, or media-upload tools without a public design discussion and a new authorization model.
@@ -20,5 +36,7 @@ The canonical repository is `felixlark/x-use`. It houses a read-only MCP server 
 - Real read-only smoke: `npm run check:live`
 - Documentation links must resolve within the repository.
 
-Source, tests, installed versions, MCP discovery, and live reads are separate evidence layers. A README, fixture, or local unit test does not by itself prove a live X API read.
+Source, tests, PR checks, installed versions, MCP discovery, and live reads are separate evidence layers. A README, fixture, build, or local unit test does not by itself prove a live X API read; a successful live read does not prove write behavior or authorization.
+
+The supervisor checks the canonical Issue, actual binding, scoped diff, required checks, merged commit, and the evidence appropriate to the change before accepting the result. Root-rule-only changes do not exercise product behavior; their acceptance is the merged rule at the fixed `main` commit/blob plus a readable Issue binding.
 
