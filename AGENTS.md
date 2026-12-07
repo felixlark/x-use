@@ -13,6 +13,13 @@ The read-only MCP boundary and independently loadable extension are product cont
 - Use the team policy in [Cabinet/TEAM.md](https://github.com/smart-shadow/Cabinet/blob/main/TEAM.md) as the shared governance source. This file owns only X Use project-specific responsibilities, authorization, and delivery boundaries.
 - Read back the actual task/thread ID, working root, model, provider, effort, and permissions from the formal runtime before work. A title or message does not grant authority or prove that a role is active.
 
+## Department Skill routing
+
+- Supervisors assigning work and specialists accepting work directly use the same entry: select by the matter from Cabinet's [ten-department quick reference](https://github.com/smart-shadow/Cabinet/blob/main/data/department-skill-catalog.md#十部门入口速查). Use the department entry Skill needed for the task; this project does not copy or maintain a local department or leaf-Skill catalog.
+- Engineering work starts with `Development`. Before implementation, follow its instruction to load `professional-engineering-baseline`, then select any additional leaf Skill by the impact surface.
+- Research, publication, and other professional work use the corresponding entry Skill when it applies.
+- Department Skills provide method, boundaries, and checks only. They do not change role, authorization, approval, writer, publishing, device, or acceptance boundaries. Work that another department must handle goes through the target canonical Issue.
+
 ## Issue binding and shared workspace
 
 - One outcome has one canonical Issue, one responsible specialist, and one writer for each mutable scene.
