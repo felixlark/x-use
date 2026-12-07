@@ -109,22 +109,179 @@ test("official XMCP client parses JSON and classifies upstream enrollment errors
     meta: { result_count: 1 },
   });
 
+  let created = 0;
+  let closes = 0;
   const blocked = new XurlMcpClient({
     env: {},
-    clientFactory: () => ({
-      connect: async () => {},
-      close: async () => {},
-      callTool: async () => ({
-        isError: true,
-        content: [{
-          type: "text",
-          text: '{"reason":"client-not-enrolled","title":"Client Forbidden"}',
-        }],
-      }),
-    }),
+    clientFactory: () => {
+      created += 1;
+      return {
+        connect: async () => {},
+        close: async () => {
+          closes += 1;
+        },
+        callTool: async () => ({
+          isError: true,
+          content: [{
+            type: "text",
+            text: '{"reason":"client-not-enrolled","title":"Client Forbidden"}',
+          }],
+        }),
+      };
+    },
   });
   await assert.rejects(
     blocked.callTool("get_users_public_keys", { ids: ["1"] }),
     (error) => error.code === "forbidden",
   );
+  await assert.rejects(
+    blocked.callTool("get_users_public_keys", { ids: ["1"] }),
+    (error) => error.code === "forbidden",
+  );
+  assert.equal(created, 1);
+  assert.equal(closes, 0);
+  assert.notEqual(blocked.client, undefined);
+});
+
+test("failed tool discovery closes the cached client and the next call reconnects", async () => {
+  let created = 0;
+  let connects = 0;
+  let closes = 0;
+  let attempts = 0;
+  const xmcp = new XurlMcpClient({
+    env: {},
+    clientFactory: () => {
+      const id = ++created;
+      return {
+        connect: async () => {
+          connects += 1;
+        },
+        close: async () => {
+          closes += 1;
+        },
+        listTools: async () => {
+          attempts += 1;
+          if (id === 1) {
+            throw new Error("MCP error -32001: xurl mcp: could not reach the MCP server (transport error)");
+          }
+          return { tools: [{ name: "get_users_me" }] };
+        },
+      };
+    },
+  });
+
+  await assert.rejects(
+    xmcp.listTools(),
+    (error) => error.code === "unknown" && /transport error/.test(error.message),
+  );
+  assert.equal(xmcp.client, undefined);
+  assert.equal(xmcp.transport, undefined);
+  assert.equal(created, 1);
+  assert.equal(connects, 1);
+  assert.equal(closes, 1);
+  assert.equal(attempts, 1);
+
+  assert.deepEqual(await xmcp.listTools(), { tools: [{ name: "get_users_me" }] });
+  assert.equal(created, 2);
+  assert.equal(connects, 2);
+  assert.equal(closes, 1);
+  assert.equal(attempts, 2);
+});
+
+test("failed tool calls close the cached client and the next call reconnects", async () => {
+  let created = 0;
+  let connects = 0;
+  let closes = 0;
+  const xmcp = new XurlMcpClient({
+    env: {},
+    clientFactory: () => {
+      const id = ++created;
+      return {
+        connect: async () => {
+          connects += 1;
+        },
+        close: async () => {
+          closes += 1;
+        },
+        callTool: async () => {
+          if (id === 1) {
+            throw new Error("MCP error -32001: xurl mcp: could not reach the MCP server (transport error)");
+          }
+          return {
+            isError: false,
+            content: [{ type: "text", text: '{"data":[{"id":"1"}],"meta":{"result_count":1}}' }],
+          };
+        },
+      };
+    },
+  });
+
+  await assert.rejects(
+    xmcp.callTool("get_users_mentions", { id: "1" }),
+    (error) => error.code === "unknown" && /transport error/.test(error.message),
+  );
+  assert.equal(xmcp.client, undefined);
+  assert.equal(xmcp.transport, undefined);
+  assert.equal(created, 1);
+  assert.equal(connects, 1);
+  assert.equal(closes, 1);
+
+  assert.deepEqual(await xmcp.callTool("get_users_mentions", { id: "1" }), {
+    data: [{ id: "1" }],
+    meta: { result_count: 1 },
+  });
+  assert.equal(created, 2);
+  assert.equal(connects, 2);
+  assert.equal(closes, 1);
+});
+
+test("cleanup failures do not hide the transport failure or block reconnection", async () => {
+  let created = 0;
+  let closes = 0;
+  let transportCloses = 0;
+  let xmcp;
+  xmcp = new XurlMcpClient({
+    env: {},
+    clientFactory: () => {
+      const id = ++created;
+      if (id === 1) {
+        const close = xmcp.transport.close.bind(xmcp.transport);
+        xmcp.transport.close = async () => {
+          transportCloses += 1;
+          await close();
+        };
+      }
+      return {
+        connect: async () => {},
+        close: async () => {
+          closes += 1;
+          if (id === 1) {
+            throw new Error("cleanup failed");
+          }
+        },
+        listTools: async () => {
+          if (id === 1) {
+            throw new Error("MCP error -32001: xurl mcp: could not reach the MCP server (transport error)");
+          }
+          return { tools: [{ name: "get_users_me" }] };
+        },
+      };
+    },
+  });
+
+  await assert.rejects(
+    xmcp.listTools(),
+    (error) => error.code === "unknown"
+      && /transport error/.test(error.message)
+      && !/cleanup failed/.test(error.message),
+  );
+  assert.equal(xmcp.client, undefined);
+  assert.equal(xmcp.transport, undefined);
+  assert.equal(created, 1);
+  assert.equal(closes, 1);
+  assert.equal(transportCloses, 1);
+
+  assert.deepEqual(await xmcp.listTools(), { tools: [{ name: "get_users_me" }] });
+  assert.equal(created, 2);
+  assert.equal(closes, 1);
 });
