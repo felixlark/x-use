@@ -120,6 +120,7 @@ export class XurlMcpClient {
     try {
       return await client.listTools();
     } catch (error) {
+      await this.resetConnection(client);
       throw new XUseError("unknown", error instanceof Error ? error.message : "X MCP tool discovery failed");
     }
   }
@@ -133,16 +134,45 @@ export class XurlMcpClient {
     try {
       result = await client.callTool({ name, arguments: args });
     } catch (error) {
+      await this.resetConnection(client);
       throw new XUseError("unknown", error instanceof Error ? error.message : "X MCP request failed");
     }
     return decodeToolResult(result);
   }
 
-  async close() {
-    if (this.client) {
-      await this.client.close();
+  async resetConnection(client) {
+    if (!client || this.client !== client) {
+      return;
     }
+    const transport = this.transport;
     this.client = undefined;
     this.transport = undefined;
+    try {
+      await this.closeConnection(client, transport);
+    } catch {}
+  }
+
+  async closeConnection(client, transport) {
+    try {
+      await client.close();
+      return;
+    } catch (error) {
+      try {
+        await transport?.close();
+      } catch {}
+      throw error;
+    }
+  }
+
+  async close() {
+    const client = this.client;
+    const transport = this.transport;
+    this.client = undefined;
+    this.transport = undefined;
+    if (client) {
+      await this.closeConnection(client, transport);
+      return;
+    }
+    await transport?.close();
   }
 }
