@@ -302,7 +302,7 @@ MCP 层返回同时包含：
 }
 ```
 
-reset 前的重复调用由客户端在本地拒绝，此时 `request_sent=false`，不会再次访问上游。reset 到点后允许重新读取；成功后恢复普通成功路径。该状态按工具保存在当前 MCP 进程内，`x_status.data.rate_limits.client_budget` 返回其只读快照。
+reset 前的重复调用由客户端在本地拒绝，此时 `request_sent=false`，不会再次访问上游。并发请求在进入异步连接前预留预算；已发出的在途请求不会重发，且其晚到成功不能清除较新的 429 reset。reset 到点后允许重新读取；成功后恢复普通成功路径。该状态按工具保存在当前 MCP 进程内，`x_status.data.rate_limits.client_budget` 返回其只读快照。
 
 错误代码：
 

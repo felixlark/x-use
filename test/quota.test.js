@@ -47,6 +47,24 @@ function clientWithResults(results) {
   return { xmcp, calls: () => calls };
 }
 
+function deferred() {
+  let resolve;
+  const promise = new Promise((next) => {
+    resolve = next;
+  });
+  return { promise, resolve };
+}
+
+async function waitFor(predicate, timeoutMs = 1000) {
+  const deadline = Date.now() + timeoutMs;
+  while (!predicate()) {
+    if (Date.now() > deadline) {
+      throw new Error("timed out waiting for test condition");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1));
+  }
+}
+
 test("official 429 payload is visible and blocks upstream retries until reset", async () => {
   const resetAtMs = 1796633700 * 1000;
   let now = resetAtMs - 3605 * 1000;
@@ -105,6 +123,60 @@ test("official 429 payload is visible and blocks upstream retries until reset", 
   assert.equal(xmcp.quotaStatus().tracked_tools[0].remaining, 999);
 });
 
+test("a late success from an older request cannot clear a newer 429 reset", async () => {
+  const now = 1796630100000;
+  const reset = Math.floor(now / 1000) + 3600;
+  const firstGate = deferred();
+  let upstreamCalls = 0;
+  const xmcp = new XurlMcpClient({
+    env: {},
+    now: () => now,
+    clientFactory: () => ({
+      connect: async () => {},
+      close: async () => {},
+      callTool: async () => {
+        upstreamCalls += 1;
+        if (upstreamCalls === 1) {
+          return firstGate.promise;
+        }
+        if (upstreamCalls === 2) {
+          return errorResult({
+            status: 429,
+            title: "Too Many Requests",
+            reset,
+            retry_after: 3600,
+          });
+        }
+        return successResult({ data: { id: "after-reset" } });
+      },
+    }),
+  });
+
+  const first = xmcp.callTool("get_chat_message_requests", {});
+  await waitFor(() => upstreamCalls === 1);
+  const second = xmcp.callTool("get_chat_message_requests", {});
+  await assert.rejects(second, (error) => error.code === "rate_limited");
+
+  firstGate.resolve(successResult({ data: { id: "older" } }));
+  assert.deepEqual(await first, { data: { id: "older" } });
+  assert.equal(upstreamCalls, 2);
+  assert.equal(xmcp.quotaStatus().tracked_tools[0].blocked, true);
+
+  await assert.rejects(
+    xmcp.callTool("get_chat_message_requests", {}),
+    (error) => error.code === "rate_limited" && error.rateLimit.request_sent === false,
+  );
+  assert.equal(upstreamCalls, 2);
+
+  xmcp.now = () => (reset + 1) * 1000;
+  xmcp.quota.now = xmcp.now;
+  assert.deepEqual(
+    await xmcp.callTool("get_chat_message_requests", {}),
+    { data: { id: "after-reset" } },
+  );
+  assert.equal(upstreamCalls, 3);
+});
+
 test("reset epoch takes priority over retry-after, which remains informational", async () => {
   const resetAtMs = 1796633700 * 1000;
   const now = resetAtMs - 60 * 1000;
@@ -159,6 +231,66 @@ test("per-tool budget rejects before consumption when the observed limit is reac
     ),
   );
   assert.equal(calls(), 3);
+});
+
+test("quota reservation is atomic across the async connect and call interval", async () => {
+  const now = 1796630100000;
+  const reset = Math.floor(now / 1000) + 3600;
+  const started = deferred();
+  const release = deferred();
+  let upstreamCalls = 0;
+  let active = 0;
+  const xmcp = new XurlMcpClient({
+    env: {},
+    now: () => now,
+    clientFactory: () => ({
+      connect: async () => {},
+      close: async () => {},
+      callTool: async () => {
+        upstreamCalls += 1;
+        if (upstreamCalls === 1) {
+          return errorResult({
+            status: 429,
+            title: "Too Many Requests",
+            limit: 2,
+            limit_window: "24h",
+            reset,
+            retry_after: 3600,
+          });
+        }
+        active += 1;
+        if (active === 2) {
+          started.resolve();
+        }
+        await release.promise;
+        active -= 1;
+        return successResult({ data: { id: `call-${upstreamCalls}` } });
+      },
+    }),
+  });
+
+  await assert.rejects(xmcp.callTool("get_users_mentions", {}), (error) => error.code === "rate_limited");
+  xmcp.now = () => (reset + 1) * 1000;
+  xmcp.quota.now = xmcp.now;
+
+  const first = xmcp.callTool("get_users_mentions", {});
+  const second = xmcp.callTool("get_users_mentions", {});
+  await started.promise;
+  assert.equal(upstreamCalls, 3);
+  assert.equal(xmcp.quotaStatus().tracked_tools[0].blocked, true);
+
+  await assert.rejects(
+    xmcp.callTool("get_users_mentions", {}),
+    (error) => (
+      error.code === "rate_limited"
+      && error.details.rate_limit_source === "client_budget"
+      && error.rateLimit.request_sent === false
+    ),
+  );
+  assert.equal(upstreamCalls, 3);
+
+  release.resolve();
+  await Promise.all([first, second]);
 });
 
 test("rate-limit fields survive the public error envelope without internal state", () => {

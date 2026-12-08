@@ -143,9 +143,14 @@ export class XurlMcpClient {
     if (!ALLOWED.has(name)) {
       throw new XUseError("invalid_request", `X MCP tool is not allowed: ${name}`);
     }
-    this.quota.assertAllowed(name);
-    const client = await this.connect();
-    this.quota.recordAttempt(name);
+    const reservation = this.quota.reserve(name);
+    let client;
+    try {
+      client = await this.connect();
+    } catch (error) {
+      this.quota.cancel(reservation);
+      throw error;
+    }
     let result;
     try {
       result = await client.callTool({ name, arguments: args });
@@ -155,7 +160,7 @@ export class XurlMcpClient {
     }
     try {
       const body = decodeToolResult(result, { now: this.now() });
-      this.quota.recordSuccess(name);
+      this.quota.completeSuccess(reservation);
       return body;
     } catch (error) {
       const rateLimit = error instanceof XUseError ? error.rateLimitState : undefined;

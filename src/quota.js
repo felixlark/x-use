@@ -158,10 +158,10 @@ export class XMcpQuotaBudget {
     this.tools = new Map();
   }
 
-  assertAllowed(tool) {
+  reserve(tool) {
     const state = this.tools.get(tool);
     if (!state) {
-      return;
+      return { tool, generation: null, counted: false };
     }
     const now = this.now();
     this.#advance(state, now);
@@ -179,27 +179,38 @@ export class XMcpQuotaBudget {
       state.remaining = 0;
       throw blockedError(state, "client_budget", now);
     }
-  }
-
-  recordAttempt(tool) {
-    const state = this.tools.get(tool);
-    if (!state) {
-      return;
-    }
-    this.#advance(state, this.now());
     state.used += 1;
     if (state.limit !== null) {
       state.remaining = Math.max(state.limit - state.used, 0);
     }
+    return { tool, generation: state.generation, counted: true };
   }
 
-  recordSuccess(tool) {
-    const state = this.tools.get(tool);
+  completeSuccess(reservation) {
+    const state = this.tools.get(reservation?.tool);
     if (!state) {
       return;
     }
     this.#advance(state, this.now());
+    if (reservation.generation !== state.generation) {
+      return;
+    }
     state.resetAtMs = undefined;
+  }
+
+  cancel(reservation) {
+    const state = this.tools.get(reservation?.tool);
+    if (!state || !reservation.counted) {
+      return;
+    }
+    this.#advance(state, this.now());
+    if (reservation.generation !== state.generation) {
+      return;
+    }
+    state.used = Math.max(state.used - 1, 0);
+    if (state.limit !== null) {
+      state.remaining = Math.max(state.limit - state.used, 0);
+    }
   }
 
   recordRateLimit(tool, rateLimit) {
@@ -210,17 +221,25 @@ export class XMcpQuotaBudget {
       limitWindow: null,
       remaining: null,
       used: 0,
+      generation: 0,
       resetAtMs: undefined,
       windowEndsAt: undefined,
       windowMs: undefined,
     };
+    state.generation += 1;
     state.limit = rateLimit.limit ?? state.limit;
     state.limitScope = rateLimit.limit_scope ?? state.limitScope;
     state.limitWindow = rateLimit.limit_window ?? state.limitWindow;
     state.remaining = 0;
-    state.resetAtMs = rateLimit.resetAtMs;
-    state.windowEndsAt = rateLimit.resetAtMs;
-    state.windowMs = rateLimit.windowMs;
+    if (rateLimit.resetAtMs !== undefined) {
+      state.resetAtMs = Math.max(
+        rateLimit.resetAtMs,
+        state.resetAtMs ?? 0,
+        state.windowEndsAt ?? 0,
+      );
+      state.windowEndsAt = state.resetAtMs;
+    }
+    state.windowMs = rateLimit.windowMs ?? state.windowMs;
     if (state.limit !== null) {
       state.used = state.limit;
     }
@@ -233,6 +252,10 @@ export class XMcpQuotaBudget {
     for (const state of this.tools.values()) {
       this.#advance(state, now);
       const resetAt = state.resetAtMs ?? state.windowEndsAt;
+      const budgetBlocked = state.limit !== null
+        && state.windowEndsAt !== undefined
+        && state.used >= state.limit
+        && now < state.windowEndsAt;
       tracked.push({
         tool: state.tool,
         limit: state.limit,
@@ -240,7 +263,7 @@ export class XMcpQuotaBudget {
         limit_window: state.limitWindow,
         remaining: state.remaining,
         used: state.limit === null ? null : state.used,
-        blocked: state.resetAtMs !== undefined && now < state.resetAtMs,
+        blocked: (state.resetAtMs !== undefined && now < state.resetAtMs) || budgetBlocked,
         reset_at: resetAt !== undefined ? new Date(resetAt).toISOString() : null,
         retry_after_seconds: resetAt !== undefined
           ? Math.max(0, Math.ceil((resetAt - now) / 1000))
@@ -260,6 +283,7 @@ export class XMcpQuotaBudget {
     } else {
       state.windowEndsAt = undefined;
     }
+    state.generation += 1;
     state.used = 0;
     state.remaining = state.limit;
     state.resetAtMs = undefined;
