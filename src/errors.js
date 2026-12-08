@@ -22,6 +22,8 @@ export class XUseError extends Error {
     this.httpStatus = options.httpStatus;
     this.upstreamType = options.upstreamType;
     this.retryable = options.retryable ?? false;
+    this.rateLimit = options.rateLimit;
+    this.rateLimitState = options.rateLimitState;
   }
 
   toJSON() {
@@ -31,6 +33,7 @@ export class XUseError extends Error {
       retryable: this.retryable,
       http_status: this.httpStatus ?? null,
       upstream_type: this.upstreamType ?? null,
+      ...(this.rateLimit ? { rate_limit: this.rateLimit } : {}),
       details: this.details ?? null,
     };
   }

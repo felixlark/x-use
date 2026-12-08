@@ -62,6 +62,8 @@ X Chat 明文仍必须由客户端 Chat XDK 解密；hosted MCP 只返回加密�
 
 失败固定返回 `ok=false` 和 `error.code`。HTTP 401、403、404、429、400 分别映射到 `unauthenticated`、`forbidden`、`not_found`、`rate_limited`、`invalid_request`；其余为 `unknown`。
 
+官方 X MCP 的 429 既按 `status` 识别，也解析响应体中的 per-tool 限额、剩余次数、reset 和 retry 信息。客户端在 reset 前本地拒绝同一工具的后续调用，reset 到点后只恢复正常读取一次，不重放失败请求。`x_status` 可读回当前进程内已观察的配额状态。
+
 ## 安装与升级
 
 - 源码：`~/Projects/x-use`

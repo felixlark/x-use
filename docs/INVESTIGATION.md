@@ -68,6 +68,8 @@ OAuth2 access token 默认约 2 小时有效；`offline.access` 才会获得 ref
 | `GET /2/tweets/search/all` | 1/sec、300/15min | 1/sec | 10–500 |
 | `GET /2/users/*` lookup | 300/15min | 900/15min | 单/批量 |
 
+官方 hosted X MCP 的 `get_chat_message_requests` 在 2026-12-07 实测返回 per-tool、per-user `1000 requests / 24h` 配额；429 响应体同时给出 `remaining=0`、reset 时间和 `retry_after`。这不是所有 X MCP 工具共享同一额度的证明，客户端只为实际观察到的工具记录预算和 reset。
+
 当前官方付费模型为 pay-per-usage：帖子读取 `$0.005/资源`，用户读取 `$0.010/资源`，关注/粉丝读取 `$0.010/资源`；普通发帖 `$0.015/请求`，含 URL 的发帖 `$0.200/请求`。Owned Reads 可为 `$0.001/资源`。同一资源在 24 小时 UTC 窗口内通常去重。月读上限 300 万条 Post，超过需 Enterprise。
 
 价格会变，以 Developer Console 和官方 pricing 页为准；X Use 不购买、不充值、不绑卡。
@@ -150,7 +152,7 @@ Chrome 扩展随当前浏览器页面运行，MCP 单独通过 `xurl` 认证。M
 | --- | --- | --- |
 | 全归档搜索 | unknown | 可能 `forbidden`；不自动改用其他搜索范围 |
 | 独立媒体查询 | blocked(client-not-enrolled) | 工具存在并真实上报；可从父帖 includes 取媒体 |
-| 运行时 rate-limit headers | unavailable by chosen transport | 可区分 429，但不编造 remaining/reset |
+| 运行时 rate-limit headers | unavailable by chosen transport | 普通响应不暴露 headers；429 错误体可携带 remaining/reset |
 | XChat 会话列表 | verified | 本机无私钥时仍可列出会话 |
 | XChat 加密事件 | verified through XMCP | 只返回密文；明文必须由本机 Chat XDK 解密 |
 | XChat 明文 | pending | 本机密钥已恢复；`xurl` 批量公钥问题仍未消除，不能把密文或空结果冒充成明文 |

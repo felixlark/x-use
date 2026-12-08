@@ -160,6 +160,7 @@ test("x_status verifies auth and credits without leaking auth store ids", async 
   assert.equal(body.data.credits.available, true);
   assert.equal(body.data.xchat.keys.local_none, true);
   assert.equal(body.data.xchat.keys.registered_count, 1);
+  assert.deepEqual(body.data.rate_limits.client_budget, { tracked_tools: [] });
   assert.equal(body.data.auth_store.oauth2_users.includes("example_user"), true);
   assert.equal(JSON.stringify(body).includes("SHOULD_NOT_LEAK"), false);
 });

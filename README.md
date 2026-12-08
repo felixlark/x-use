@@ -32,6 +32,7 @@ All tool calls return JSON with a stable envelope:
 - `pagination`: mapped `next_token`, `previous_token`, `newest_id`, and `oldest_id`
 - `meta`: tool, endpoint, upstream metadata, and `partial_errors`
 - `error.code`: `unauthenticated`, `key_unavailable`, `decrypt_failed`, `forbidden`, `rate_limited`, `not_found`, `invalid_request`, or `unknown`
+- `rate_limited` errors include a `rate_limit` object with the affected tool, limit, remaining count, reset time, and retry delay when the upstream supplies them
 
 ## Requirements
 
@@ -154,6 +155,7 @@ A successful result contains the X payload plus a pagination view:
 - X Use is deliberately read-only. Write actions require a separate, explicit design and per-action authorization.
 - An MCP tool's absence is not evidence that an external action is unauthorized or authorized.
 - X API rate limits, account entitlement, and usage charges remain in force; this project does not buy credits or change billing.
+- The X MCP client tracks observed per-tool limits for the current process. After a 429, it rejects further calls to that tool until the supplied reset time and does not repeat the upstream request.
 - `x_media` may return `forbidden` when the developer App is not enrolled in a required Project. Parent-post `includes.media` remains available through `x_post`.
 - XChat read tools remain read-only and always pass `--no-mark-read`. Encrypted content requires DM scope and client-held private keys; sending, replies, marking read, and other writes are not exposed.
 - Official X MCP supplies public X and X Chat API reads, including encrypted Chat events. Chat plaintext still requires the local Chat XDK; `x_mcp` never claims ciphertext is readable text.

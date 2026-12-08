@@ -285,13 +285,32 @@ MCP 层返回同时包含：
 }
 ```
 
+`rate_limited` 且上游给出配额信息时，错误对象还包含：
+
+```json
+{
+  "rate_limit": {
+    "tool": "get_chat_message_requests",
+    "limit": 1000,
+    "limit_scope": "user",
+    "limit_window": "24h",
+    "remaining": 0,
+    "reset_at": "2026-12-07T08:55:00.000Z",
+    "retry_after_seconds": 3545,
+    "request_sent": true
+  }
+}
+```
+
+reset 前的重复调用由客户端在本地拒绝，此时 `request_sent=false`，不会再次访问上游。reset 到点后允许重新读取；成功后恢复普通成功路径。该状态按工具保存在当前 MCP 进程内，`x_status.data.rate_limits.client_budget` 返回其只读快照。
+
 错误代码：
 
 | 代码 | 触发条件 |
 | --- | --- |
 | `unauthenticated` | 401、缺少认证、token 失效 |
 | `forbidden` | 403、scope/Project/套餐/资源权限不足 |
-| `rate_limited` | 429、usage cap |
+| `rate_limited` | 429、usage cap、reset 前的本地配额门 |
 | `not_found` | 404 或 `resource-not-found` |
 | `invalid_request` | 本地参数或上游 400/无效查询 |
 | `unknown` | 无法归类的上游或本地错误 |

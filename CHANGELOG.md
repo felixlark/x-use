@@ -2,6 +2,14 @@
 
 All notable changes to X Use will be documented here.
 
+## Unreleased
+
+### Fixed
+
+- Recognized official X MCP 429 responses by HTTP status and exposed per-tool limit, remaining, reset, and retry information.
+- Blocked repeated X MCP calls until the upstream reset time and restored normal reads after reset.
+- Added per-tool budget tracking after an observed quota limit and exposed the snapshot through `x_status`.
+
 ## 0.3.0 - 2026-11-27
 
 ### Added
