@@ -41,6 +41,7 @@ The read-only MCP boundary and independently loadable extension are product cont
 
 ## A2A/1 and Issue body format
 
+- A2A formatting applies only when a message is actually delivered to another Agent thread through Queue, official direct delivery, or another cross-thread entry. A reply written in the current thread or directly shown to the user follows the supervisor or specialist reporting rule and carries neither the A2A fixed sentence nor an `A2A/1` tail. Issue bodies and comments remain factual records and become A2A only when the same content is separately delivered to another Agent thread.
 - New A2A messages use this compact five-section body in order, with each bold heading on its own line followed immediately by exactly one plain content line: `**结果摘要**`, `**固定候选**`, `**已完成**`, `**未完成与未知**`, `**下一步**`. Leave no blank lines between headings or content, and do not use lists, quote blocks, tables, extra headings, or English labels in the Chinese body.
 - Put the fixed sentence `回复时请使用说人话技能，重新格式化。` immediately after the `**下一步**` content. The next line is `**回复要求**`, followed by the single required circled-number ordering line from the current Cabinet template. The final non-empty line is one `A2A/1 {JSON}` object on a single line.
 - The machine tail requires `v`, `id`, `reply_to`, `intent`, `from`, `to`, `action`, and `reply`. Formal dispatch, completion, blocker, and close messages also require `issue`; `block` additionally requires `blocker=access|decision|dependency|technical|unknown`.
