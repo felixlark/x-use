@@ -27,6 +27,12 @@ The read-only MCP boundary and independently loadable extension are product cont
 - Do not repeat the same unanswered `decision_key` and `fact_revision`. Apply an actual response once, record it on the Issue, and continue the affected branch. An acknowledged, delivered, or timed-out request is not an answer.
 - Migrate an unanswered legacy decision once into its canonical Issue using the current facts and complete A/B/C controls. Preserve already answered decisions and continue from the recorded choice. A fact request stays on the Issue but requires no A/B/C when no choice exists.
 
+## Supervisor handoff
+
+- A formal assignment is complete when the supervisor writes the target, authorization, deliverable, acceptance, owner, writer, pauses, and next action to the canonical Issue and reads it back, then delivers it to the receiver and reads back the delivery receipt. Use Codex Queue for a supervisor recipient and the host's official direct-delivery entry for a bound x-use specialist.
+- Once the Issue readback and the applicable Queue or direct-delivery receipt exist, return immediately from that assignment. If it is the only task in the batch, end the turn. Do not wait for ACK, Queue consumption, startup, implementation, build, installation, release, device verification, or acceptance, and do not continue patrol, polling, reminders, or other work in that batch.
+- Actual later work continues from the canonical Issue or PR, the specialist's response, or an existing formal trigger. Delivery and enqueue receipts do not prove acknowledgement, consumption, startup, or acceptance. Preserve existing pauses, authorization, the unique writer, safe stops, and schedules.
+
 ## Issue binding and shared workspace
 
 - One outcome has one canonical Issue, one responsible specialist, and one writer for each mutable scene.
