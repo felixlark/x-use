@@ -55,6 +55,13 @@ The read-only MCP boundary and independently loadable extension are product cont
 - Public documentation and commits use the `felixlark` public identity only. Do not add personal paths, email addresses, real names, organization details, or private account IDs.
 - Keep the Chrome extension independently loadable. Its page layout and keyboard shortcuts do not use MCP credentials or change the MCP tool surface.
 
+## iOS real-device testing
+
+- Real iPhone and iPad debugging or acceptance uses only the Ghosthand Skill or CLI for screenshots, on-device OCR, taps, swipes, typing, and logs. Do not use XCUITest, XCUIAutomation, Appium/WDA, or another UI Automation entry to operate a real device.
+- Swift Testing, unit/integration tests, and necessary semantic UI tests remain available in Simulator. Simulator results only cover Simulator behavior and cannot replace real-device evidence.
+- If Ghosthand is unavailable, the device is disconnected, or signing/pairing fails, record the concrete tool failure, affected action, impact, owner, and recovery condition. Do not fall back to UI Automation.
+- The minimum real-device evidence set is the Ghosthand version, device and OS, build number, target journey, key screenshots or OCR, operation results, and unverified items. A notification, Ghosthand installation, or documentation-only change does not prove adoption. The first applicable real-device task must record actual adoption.
+
 ## Verification
 
 - Offline: `npm ci && npm test`
