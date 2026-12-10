@@ -20,6 +20,13 @@ The read-only MCP boundary and independently loadable extension are product cont
 - Research, publication, and other professional work use the corresponding entry Skill when it applies.
 - Department Skills provide method, boundaries, and checks only. They do not change role, authorization, approval, writer, publishing, device, or acceptance boundaries. Work that another department must handle goes through the target canonical Issue.
 
+## Decision handling
+
+- When the canonical Issue needs a user choice about business direction, authorization, scope, acceptance, rework, continuation, or pause, put the question and recommendation in that Issue's 「建议与选项」 section. When multiple executable choices exist, place the recommended option first as `A（推荐）`, then list the others as `B` and `C`. State each choice's effect and the next action after selection, and add clickable Markdown checkboxes plus `确认以上选择`. Record `decision_key`, `fact_revision`, and `return_to`. The user confirms by checking the Issue controls or replying directly on that Issue.
+- Supervisors and specialists do not use Codex Ask cards, `request_user_input*`, or free-text choices in a project task to decide these matters. Only a user-only identity challenge or a platform-forced operation that cannot be completed in the Issue may use host interaction, with the reason and evidence recorded.
+- Do not repeat the same unanswered `decision_key` and `fact_revision`. Apply an actual response once, record it on the Issue, and continue the affected branch. An acknowledged, delivered, or timed-out request is not an answer.
+- Migrate an unanswered legacy decision once into its canonical Issue using the current facts and complete A/B/C controls. Preserve already answered decisions and continue from the recorded choice. A fact request stays on the Issue but requires no A/B/C when no choice exists.
+
 ## Issue binding and shared workspace
 
 - One outcome has one canonical Issue, one responsible specialist, and one writer for each mutable scene.
