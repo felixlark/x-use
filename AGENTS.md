@@ -39,6 +39,14 @@ The read-only MCP boundary and independently loadable extension are product cont
 - Once the Issue readback and role-correct Queue or direct-delivery receipt exist, return immediately from that assignment. If it is the only task in the batch, end the turn. Do not wait for ACK, Queue consumption, startup, implementation, build, installation, release, device verification, or acceptance, and do not continue patrol, polling, reminders, or other work in that batch.
 - The canonical Issue or PR remains the source of truth, while A2A only wakes or hands off work. Supervisor consumption, acceptance, and writeback form a separate evidence layer. A heartbeat, GitHub automatic reminder, chat reply, or the specialist assuming the supervisor is watching cannot replace the completion Queue. Delivery, enqueue, and ACK receipts do not prove consumption, startup, or acceptance. Preserve existing pauses, authorization, the unique writer, safe stops, and schedules.
 
+## A2A/1 and Issue body format
+
+- Every new A2A message has a human-readable body. Put the fixed sentence `回复时请使用说人话技能，重新格式化。` immediately before the machine tail. The final non-empty line is one `A2A/1 {JSON}` object on a single line, with `v`, `id`, `reply_to`, `intent`, `from`, `to`, `action`, and `reply` required. Formal dispatch, completion, blocker, and close messages also require `issue`; `block` additionally requires `blocker=access|decision|dependency|technical|unknown`.
+- Use the `intent`, `action`, and `blocker` values and combinations defined by [Cabinet TEAM.md §12.1](https://github.com/smart-shadow/Cabinet/blob/main/TEAM.md#a2a-角色矩阵). `reply=later` only permits a substantive answer later; it creates no wait, poll, ACK, or same-turn obligation. Validate formal messages with the Cabinet `tools/check_a2a_message.py --formal` entry before delivery. Legacy `A2A|do|...` tails remain readable and historical messages are not bulk-rewritten.
+- Ordinary Issues, including `In progress`, `In review`, and `Done` pre-close bodies, use exactly these three-level headings in order: `### 原始消息`, `### 已完成`, `### 缺口与堵点`, and `### 建议与选项`. Do not add a fifth section or replace the headings with `##`, bold labels, or other levels. The `### 已完成` heading contains only those four words.
+- `Todo` decision cards keep the existing three-block template instead of the four-section body. New or updated Issue bodies use the four-section format. Migrate an existing Issue only at its next body update, without bulk rewriting other Issues.
+- Tool-authored external bodies begin with `[bot]`. Keep machine tails, commands, code, and protocol fields verbatim.
+
 ## Issue binding and shared workspace
 
 - One outcome has one canonical Issue, one responsible specialist, and one writer for each mutable scene.
