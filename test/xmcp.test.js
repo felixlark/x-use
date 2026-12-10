@@ -143,6 +143,107 @@ test("official XMCP client parses JSON and classifies upstream enrollment errors
   assert.notEqual(blocked.client, undefined);
 });
 
+test("x_mcp exposes quota reset and stops a repeated upstream request", async () => {
+  const resetAtMs = 1796633700 * 1000;
+  let now = resetAtMs - 3545 * 1000;
+  let upstreamCalls = 0;
+  let rateLimitedResult = true;
+  const rateLimited = new XurlMcpClient({
+    env: {},
+    now: () => now,
+    clientFactory: () => ({
+      connect: async () => {},
+      close: async () => {},
+      callTool: async () => {
+        upstreamCalls += 1;
+        if (!rateLimitedResult) {
+          return {
+            isError: false,
+            content: [{ type: "text", text: '{"data":{"ok":true}}' }],
+          };
+        }
+        return {
+          isError: true,
+          content: [{
+            type: "text",
+            text: JSON.stringify({
+              detail: "Rate limit exceeded",
+              limit: 1000,
+              limit_scope: "user",
+              limit_window: "24h",
+              remaining: 0,
+              reset: 1796633700,
+              retry_after: 3545,
+              status: 429,
+              title: "Too Many Requests",
+              type: "about:blank",
+            }),
+          }],
+        };
+      },
+    }),
+  });
+  const quotaServer = createXUseServer({
+    client: {
+      config: () => ({ app: "xurl", user: "example_user" }),
+      version: async () => "xurl 1.3.4",
+      authStatus: async () => "▸ xurl\n      oauth2: example_user\n",
+      chatKeyStatus: async () => "local keys: none\nregistered: 0 key(s) on account",
+      request: async () => ({ data: {} }),
+    },
+    xmcp: rateLimited,
+  });
+  const [quotaClientTransport, quotaServerTransport] = InMemoryTransport.createLinkedPair();
+  await quotaServer.connect(quotaServerTransport);
+  const quotaClient = new Client({ name: "xmcp-quota-test", version: "1.0.0" });
+  await quotaClient.connect(quotaClientTransport);
+
+  try {
+    const first = await quotaClient.callTool({
+      name: "x_mcp",
+      arguments: { tool: "get_chat_message_requests", arguments: {} },
+    });
+    const firstBody = parse(first);
+    assert.equal(first.isError, true);
+    assert.equal(firstBody.error.code, "rate_limited");
+    assert.equal(firstBody.error.retryable, true);
+    assert.equal(firstBody.error.rate_limit.tool, "get_chat_message_requests");
+    assert.equal(firstBody.error.rate_limit.reset_at, "2026-12-07T08:55:00.000Z");
+    assert.equal(firstBody.error.rate_limit.request_sent, true);
+    assert.equal(upstreamCalls, 1);
+
+    const second = await quotaClient.callTool({
+      name: "x_mcp",
+      arguments: { tool: "get_chat_message_requests", arguments: {} },
+    });
+    const secondBody = parse(second);
+    assert.equal(second.isError, true);
+    assert.equal(secondBody.error.code, "rate_limited");
+    assert.equal(secondBody.error.rate_limit.request_sent, false);
+    assert.equal(secondBody.error.details.rate_limit_source, "upstream_429");
+    assert.equal(upstreamCalls, 1);
+
+    const status = await quotaClient.callTool({ name: "x_status", arguments: {} });
+    const statusBody = parse(status);
+    assert.equal(statusBody.data.rate_limits.client_budget.tracked_tools[0].blocked, true);
+
+    now = resetAtMs;
+    rateLimitedResult = false;
+    const recovered = await quotaClient.callTool({
+      name: "x_mcp",
+      arguments: { tool: "get_chat_message_requests", arguments: {} },
+    });
+    const recoveredBody = parse(recovered);
+    assert.equal(recovered.isError, false);
+    assert.equal(recoveredBody.ok, true);
+    assert.equal(recoveredBody.error, undefined);
+    assert.equal(upstreamCalls, 2);
+  } finally {
+    await quotaClient.close();
+    await quotaServer.close();
+  }
+});
+
 test("failed tool discovery closes the cached client and the next call reconnects", async () => {
   let created = 0;
   let connects = 0;

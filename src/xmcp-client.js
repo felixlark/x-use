@@ -1,6 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { sanitize, XUseError } from "./errors.js";
+import { parseRateLimit, publicRateLimit, XMcpQuotaBudget } from "./quota.js";
 
 export const X_MCP_URL = "https://api.x.com/mcp?read_only=true";
 
@@ -25,7 +26,7 @@ export const X_MCP_READ_TOOLS = [
 
 const ALLOWED = new Set(X_MCP_READ_TOOLS);
 
-function decodeToolResult(result) {
+function decodeToolResult(result, { now = Date.now() } = {}) {
   const text = result.content?.find((item) => item.type === "text")?.text;
   let body;
   try {
@@ -40,10 +41,17 @@ function decodeToolResult(result) {
   const reason = String(body?.reason ?? "").toLowerCase();
   const type = String(body?.type ?? "").toLowerCase();
   const detail = body?.detail ?? body?.message ?? body?.title ?? text ?? "X MCP request failed";
+  const httpStatus = typeof body?.status === "number" ? body.status : undefined;
+  const rateLimit = parseRateLimit(body, { now });
   let code = "unknown";
   if (reason === "client-not-enrolled" || type.includes("client-forbidden")) {
     code = "forbidden";
-  } else if (reason.includes("rate") || type.includes("rate-limit")) {
+  } else if (
+    httpStatus === 429
+    || rateLimit
+    || reason.includes("rate")
+    || type.includes("rate-limit")
+  ) {
     code = "rate_limited";
   } else if (type.includes("not-found")) {
     code = "not_found";
@@ -53,11 +61,15 @@ function decodeToolResult(result) {
   throw new XUseError(code, String(detail), {
     details: sanitize(body ?? { content: result.content ?? null }),
     retryable: code === "rate_limited",
+    httpStatus,
+    upstreamType: typeof body?.type === "string" ? body.type : undefined,
+    rateLimit: code === "rate_limited" ? publicRateLimit(rateLimit) : undefined,
+    rateLimitState: code === "rate_limited" ? rateLimit : undefined,
   });
 }
 
 export class XurlMcpClient {
-  constructor({ env = process.env, clientFactory } = {}) {
+  constructor({ env = process.env, clientFactory, now = Date.now, quota } = {}) {
     this.env = env;
     this.bin = env.X_USE_XURL_BIN || "xurl";
     this.app = env.X_USE_APP?.trim() || undefined;
@@ -69,6 +81,8 @@ export class XurlMcpClient {
     this.client = undefined;
     this.transport = undefined;
     this.connecting = undefined;
+    this.now = now;
+    this.quota = quota ?? new XMcpQuotaBudget({ now });
   }
 
   config() {
@@ -129,7 +143,14 @@ export class XurlMcpClient {
     if (!ALLOWED.has(name)) {
       throw new XUseError("invalid_request", `X MCP tool is not allowed: ${name}`);
     }
-    const client = await this.connect();
+    const reservation = this.quota.reserve(name);
+    let client;
+    try {
+      client = await this.connect();
+    } catch (error) {
+      this.quota.cancel(reservation);
+      throw error;
+    }
     let result;
     try {
       result = await client.callTool({ name, arguments: args });
@@ -137,7 +158,23 @@ export class XurlMcpClient {
       await this.resetConnection(client);
       throw new XUseError("unknown", error instanceof Error ? error.message : "X MCP request failed");
     }
-    return decodeToolResult(result);
+    try {
+      const body = decodeToolResult(result, { now: this.now() });
+      this.quota.completeSuccess(reservation);
+      return body;
+    } catch (error) {
+      const rateLimit = error instanceof XUseError ? error.rateLimitState : undefined;
+      if (rateLimit) {
+        rateLimit.tool = name;
+        error.rateLimit.tool = name;
+        this.quota.recordRateLimit(name, rateLimit, reservation);
+      }
+      throw error;
+    }
+  }
+
+  quotaStatus() {
+    return this.quota.snapshot();
   }
 
   async resetConnection(client) {

@@ -429,7 +429,8 @@ export function createXUseServer({
             },
             rate_limits: {
               runtime_headers_available: false,
-              note: "The non-verbose xurl transport does not expose response headers. Per-call 429 responses are mapped to rate_limited.",
+              note: "Per-call 429 responses are mapped to rate_limited. X MCP quota state is tracked per tool for the current process.",
+              client_budget: xmcp.quotaStatus?.() ?? { tracked_tools: [] },
             },
             writes: {
               enabled: false,
