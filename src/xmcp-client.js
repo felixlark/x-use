@@ -167,7 +167,7 @@ export class XurlMcpClient {
       if (rateLimit) {
         rateLimit.tool = name;
         error.rateLimit.tool = name;
-        this.quota.recordRateLimit(name, rateLimit);
+        this.quota.recordRateLimit(name, rateLimit, reservation);
       }
       throw error;
     }

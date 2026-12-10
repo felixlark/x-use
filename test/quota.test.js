@@ -180,7 +180,8 @@ test("a late success from an older request cannot clear a newer 429 reset", asyn
 test("reset epoch takes priority over retry-after, which remains informational", async () => {
   const resetAtMs = 1796633700 * 1000;
   const now = resetAtMs - 60 * 1000;
-  const { xmcp } = clientWithResults([errorResult(rateLimitedBody)]);
+  const body = { ...rateLimitedBody, retry_after: 30 };
+  const { xmcp } = clientWithResults([errorResult(body)]);
   xmcp.now = () => now;
   xmcp.quota.now = () => now;
 
@@ -188,12 +189,109 @@ test("reset epoch takes priority over retry-after, which remains informational",
     xmcp.callTool("get_chat_message_requests", {}),
     (error) => (
       error.rateLimit.reset_at === "2026-12-07T08:55:00.000Z"
-      && error.rateLimit.retry_after_seconds === 3545
+      && error.rateLimit.retry_after_seconds === 30
     ),
   );
 
   const state = xmcp.quota.tools.get("get_chat_message_requests");
   assert.equal(state.resetAtMs, resetAtMs);
+});
+
+test("retry-after derives a local reset when upstream omits reset", async () => {
+  const now = 1796630000000;
+  const { xmcp } = clientWithResults([errorResult({
+    status: 429,
+    title: "Too Many Requests",
+    retry_after: 60,
+  })]);
+  xmcp.now = () => now;
+  xmcp.quota.now = xmcp.now;
+
+  await assert.rejects(
+    xmcp.callTool("get_chat_message_requests", {}),
+    (error) => (
+      error.rateLimit.reset_at === new Date(now + 60 * 1000).toISOString()
+      && error.rateLimit.retry_after_seconds === 60
+    ),
+  );
+  assert.equal(xmcp.quota.tools.get("get_chat_message_requests").resetAtMs, now + 60 * 1000);
+});
+
+test("a retry deadline later than reset is honored", async () => {
+  const now = 1796633400000;
+  const reset = Math.floor(now / 1000) + 30;
+  const { xmcp } = clientWithResults([errorResult({
+    status: 429,
+    title: "Too Many Requests",
+    reset,
+    retry_after: 120,
+  })]);
+  xmcp.now = () => now;
+  xmcp.quota.now = xmcp.now;
+
+  await assert.rejects(
+    xmcp.callTool("get_chat_message_requests", {}),
+    (error) => error.rateLimit.reset_at === new Date(now + 120 * 1000).toISOString(),
+  );
+  assert.equal(xmcp.quota.tools.get("get_chat_message_requests").resetAtMs, now + 120 * 1000);
+});
+
+test("a 429 without reset or retry does not create a contradictory budget", async () => {
+  const { xmcp, calls } = clientWithResults([
+    errorResult({ status: 429, title: "Too Many Requests", limit: 2 }),
+    successResult({ data: { id: "1" } }),
+  ]);
+
+  await assert.rejects(
+    xmcp.callTool("get_users_mentions", {}),
+    (error) => error.code === "rate_limited" && error.rateLimit.limit === 2,
+  );
+  const state = xmcp.quota.tools.get("get_users_mentions");
+  assert.equal(state.used, 0);
+  assert.equal(state.remaining, null);
+
+  assert.deepEqual(await xmcp.callTool("get_users_mentions", {}), { data: { id: "1" } });
+  assert.equal(calls(), 2);
+  assert.equal(xmcp.quotaStatus().tracked_tools[0].blocked, false);
+});
+
+test("a late 429 after the window advanced does not extend the block", async () => {
+  const now = 1796630100000;
+  const reset = Math.floor(now / 1000) + 3600;
+  const gate = deferred();
+  let upstreamCalls = 0;
+  const xmcp = new XurlMcpClient({
+    env: {},
+    now: () => now,
+    clientFactory: () => ({
+      connect: async () => {},
+      close: async () => {},
+      callTool: async () => {
+        upstreamCalls += 1;
+        return gate.promise;
+      },
+    }),
+  });
+
+  const pending = xmcp.callTool("get_users_mentions", {});
+  await waitFor(() => upstreamCalls === 1);
+  xmcp.now = () => (reset + 1) * 1000;
+  xmcp.quota.now = xmcp.now;
+  assert.equal(xmcp.quotaStatus().tracked_tools.length, 0);
+
+  gate.resolve(errorResult({
+    status: 429,
+    title: "Too Many Requests",
+    limit: 1000,
+    limit_window: "24h",
+    reset,
+  }));
+  await assert.rejects(pending, (error) => error.code === "rate_limited");
+
+  const state = xmcp.quota.tools.get("get_users_mentions");
+  assert.equal(state.resetAtMs, undefined);
+  assert.equal(state.windowEndsAt, undefined);
+  assert.equal(xmcp.quotaStatus().tracked_tools[0].blocked, false);
 });
 
 test("per-tool budget rejects before consumption when the observed limit is reached", async () => {

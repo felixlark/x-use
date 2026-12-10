@@ -136,7 +136,7 @@ X Chat API 是官方稳定文档的一部分，但内容安全边界不同于普
 - OAuth2 用户上下文已真实读取公开用户、帖子、用户帖子、最近搜索、会话结果和额度
 - `xurl --auth oauth2` 是 X Use 固定认证方式，避免隐式回退到另一 auth 类型
 - `GET /2/media/...` 在未加入所需 Project 的 App 上返回 `client-not-enrolled`；`x_post` 的 `includes.media` 已完成真实读取
-- 不使用 `xurl -v`，因为可能暴露敏感请求头；因此 X Use 不在运行时伪造 rate-limit remaining/reset
+- 不使用 `xurl -v`，因为可能暴露敏感请求头；运行时只读取 429 响应体明确给出的 remaining/reset。若响应体只有 `retry_after` 而没有 reset，客户端按收到响应的本地时间加上该秒数推导本地等待期限；该期限标记为客户端推导，不冒充上游原始 reset。
 
 ## 与 x-deck / X Tweaks 扩展的职责边界
 

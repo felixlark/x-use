@@ -84,8 +84,10 @@ export function parseRateLimit(body, { now = Date.now() } = {}) {
 
   const retryAfterSeconds = nonNegativeInteger(problem.retry_after);
   const parsedResetAt = resetAtMs(problem.reset ?? problem.reset_at ?? problem.resetAt);
-  const resetAt = parsedResetAt
-    ?? (retryAfterSeconds !== undefined ? now + retryAfterSeconds * 1000 : undefined);
+  const retryResetAt = retryAfterSeconds !== undefined ? now + retryAfterSeconds * 1000 : undefined;
+  const resetAt = parsedResetAt !== undefined && retryResetAt !== undefined
+    ? Math.max(parsedResetAt, retryResetAt)
+    : parsedResetAt ?? retryResetAt;
   const parsedWindowMs = windowMs(problem.limit_window);
   const limit = positiveInteger(problem.limit);
   const remaining = nonNegativeInteger(problem.remaining);
@@ -133,7 +135,7 @@ function blockedError(state, source, now) {
     limit_scope: state.limitScope,
     limit_window: state.limitWindow,
     remaining: 0,
-    reset_at: resetAt !== undefined ? new Date(resetAt).toISOString() : null,
+      reset_at: resetAt !== undefined ? new Date(resetAt).toISOString() : null,
     retry_after_seconds: retryAfterSeconds,
     request_sent: false,
   };
@@ -213,7 +215,7 @@ export class XMcpQuotaBudget {
     }
   }
 
-  recordRateLimit(tool, rateLimit) {
+  recordRateLimit(tool, rateLimit, reservation) {
     const state = this.tools.get(tool) ?? {
       tool,
       limit: null,
@@ -230,18 +232,35 @@ export class XMcpQuotaBudget {
     state.limit = rateLimit.limit ?? state.limit;
     state.limitScope = rateLimit.limit_scope ?? state.limitScope;
     state.limitWindow = rateLimit.limit_window ?? state.limitWindow;
-    state.remaining = 0;
-    if (rateLimit.resetAtMs !== undefined) {
+    state.windowMs = rateLimit.windowMs ?? state.windowMs;
+
+    const now = this.now();
+    const retryResetAt = rateLimit.retry_after_seconds !== null
+      ? now + rateLimit.retry_after_seconds * 1000
+      : undefined;
+    const currentResetAt = Math.max(
+      rateLimit.resetAtMs ?? 0,
+      retryResetAt ?? 0,
+    );
+    const currentReset = Number.isFinite(currentResetAt) && currentResetAt > 0
+      ? currentResetAt
+      : undefined;
+
+    const resetAt = rateLimit.resetAtMs;
+    const reservationIsCurrent = reservation === undefined
+      || reservation.counted === false
+      || reservation.generation === state.generation;
+    if (currentReset !== undefined && reservationIsCurrent && currentReset > now) {
+      state.remaining = 0;
       state.resetAtMs = Math.max(
-        rateLimit.resetAtMs,
+        currentReset,
         state.resetAtMs ?? 0,
         state.windowEndsAt ?? 0,
       );
       state.windowEndsAt = state.resetAtMs;
-    }
-    state.windowMs = rateLimit.windowMs ?? state.windowMs;
-    if (state.limit !== null) {
-      state.used = state.limit;
+      if (state.limit !== null) {
+        state.used = state.limit;
+      }
     }
     this.tools.set(tool, state);
   }

@@ -147,6 +147,7 @@ test("x_mcp exposes quota reset and stops a repeated upstream request", async ()
   const resetAtMs = 1796633700 * 1000;
   let now = resetAtMs - 3545 * 1000;
   let upstreamCalls = 0;
+  let rateLimitedResult = true;
   const rateLimited = new XurlMcpClient({
     env: {},
     now: () => now,
@@ -155,6 +156,12 @@ test("x_mcp exposes quota reset and stops a repeated upstream request", async ()
       close: async () => {},
       callTool: async () => {
         upstreamCalls += 1;
+        if (!rateLimitedResult) {
+          return {
+            isError: false,
+            content: [{ type: "text", text: '{"data":{"ok":true}}' }],
+          };
+        }
         return {
           isError: true,
           content: [{
@@ -219,8 +226,19 @@ test("x_mcp exposes quota reset and stops a repeated upstream request", async ()
     const status = await quotaClient.callTool({ name: "x_status", arguments: {} });
     const statusBody = parse(status);
     assert.equal(statusBody.data.rate_limits.client_budget.tracked_tools[0].blocked, true);
-  } finally {
+
     now = resetAtMs;
+    rateLimitedResult = false;
+    const recovered = await quotaClient.callTool({
+      name: "x_mcp",
+      arguments: { tool: "get_chat_message_requests", arguments: {} },
+    });
+    const recoveredBody = parse(recovered);
+    assert.equal(recovered.isError, false);
+    assert.equal(recoveredBody.ok, true);
+    assert.equal(recoveredBody.error, undefined);
+    assert.equal(upstreamCalls, 2);
+  } finally {
     await quotaClient.close();
     await quotaServer.close();
   }
