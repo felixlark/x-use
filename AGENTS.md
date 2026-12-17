@@ -1,5 +1,9 @@
 > 团队共用制度唯一正本：[Cabinet/TEAM.md](https://github.com/smart-shadow/Cabinet/blob/main/TEAM.md)。本文件保留本项目专属职责、授权和交付边界。
 
+**交付与验收**　验授权来源、分页、去重与错误处理，区分部分覆盖和无新增。以安装版 $x-use 的 xurl 只读入口为准。只核获准范围，区分请求失败、未覆盖和空结果。
+
+主管说明目标、交付物、验收场景、授权边界和原承办人，复用仍有效的证据。专员自主选择方法，遇到失败先查因、修正并复验，回报实测结果和未验项。主管对照原需求验收，只退回有具体影响的问题。保留原写入权和暂停状态。
+
 # X Use Contributor Notes
 
 The canonical repository is `felixlark/x-use`. It houses a read-only MCP server for the official X API v2 and the standalone X Tweaks Chrome extension in `chrome-extension/`.
