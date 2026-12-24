@@ -55,11 +55,11 @@ test("Skill and investigation resources are installed and readable", async () =>
   assert.deepEqual(templates.resourceTemplates, []);
   const skill = await client.readResource({ uri: "x-use://skill" });
   assert.match(skill.contents[0].text, /X Use/);
-  assert.match(
-    skill.contents[0].text,
-    /正文必须以精确的 ASCII 小写 `\[bot\]` 加一个半角空格开头，且每条消息只出现一次/
-  );
-  assert.match(skill.contents[0].text, /```text\n\[bot\] @example 已完成安装验证。\n```/);
+  const text = skill.contents[0].text;
+  assert.ok(text.includes("正文开头只放一个 `🤖 `"));
+  assert.ok(text.includes("`[bot] 🤖 大家好` → `🤖 大家好`"));
+  assert.ok(text.includes("`🤖 🤖 @example 收到` → `🤖 @example 收到`"));
+  assert.ok(text.includes("`🤖 引用「[bot] 原文」` 保持原样"));
 });
 
 test("x_post returns upstream data and includes", async () => {
