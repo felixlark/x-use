@@ -1,14 +1,12 @@
+每个可独立验收的新目标各开一条短 Issue，绑定一名新专员。不得向旧案追加新目标。原验收范围内的补证、退修与收尾沿原案办理。保留既有授权、暂停和唯一写入权，不经主管中转。
 
 ## 岗位分工
 
-- **主管** 每轮在新会话中核对本仓看板、原案进展、待决事项和验收证据。核原帖、账号身份与外发授权。 简报标明变化、风险和原案链接。保留暂停与原承办人，历史会话仅供查证。
 - **专员** 在原案授权范围办理具体任务，核实交付结果，记录证据、未验项和阻塞。共享现场由一人写入。
 
 > 团队共用制度唯一正本：[Cabinet/TEAM.md](https://github.com/smart-shadow/Cabinet/blob/main/TEAM.md)。本文件保留本项目专属职责、授权和交付边界。
 
 **交付与验收**　验授权来源、分页、去重与错误处理，区分部分覆盖和无新增。以安装版 $x-use 的 xurl 只读入口为准。只核获准范围，区分请求失败、未覆盖和空结果。
-
-主管说明目标、交付物、验收场景、授权边界和原承办人，复用仍有效的证据。专员自主选择方法，遇到失败先查因、修正并复验，回报实测结果和未验项。主管对照原需求验收，只退回有具体影响的问题。保留原写入权和暂停状态。
 
 # X Use Contributor Notes
 
@@ -18,7 +16,6 @@ The read-only MCP boundary and independently loadable extension are product cont
 
 ## Team roles and governance
 
-- **Supervisor** (`主管｜x-use`) owns project scope, Issue triage, assignment, dependencies, release coordination, and routine acceptance. The user retains final acceptance where explicitly requested.
 - **Specialist** (`专员 #<Issue ID>｜<事项>`) implements the authorized work, performs proportionate verification, and writes evidence back to the canonical Issue.
 - Use the team policy in [Cabinet/TEAM.md](https://github.com/smart-shadow/Cabinet/blob/main/TEAM.md) as the shared governance source. This file owns only X Use project-specific responsibilities, authorization, and delivery boundaries.
 - Read back the actual task/thread ID, working root, model, provider, effort, and permissions from the formal runtime before work. A title or message does not grant authority or prove that a role is active.
@@ -94,3 +91,4 @@ Source, tests, PR checks, installed versions, MCP discovery, and live reads are 
 
 The supervisor checks the canonical Issue, actual binding, scoped diff, required checks, merged commit, and the evidence appropriate to the change before accepting the result. Root-rule-only changes do not exercise product behavior; their acceptance is the merged rule at the fixed `main` commit/blob plus a readable Issue binding.
 
+在原案授权范围内，核原帖、账号身份与外发授权。
