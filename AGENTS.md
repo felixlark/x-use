@@ -1,48 +1,17 @@
-每个可独立验收的新目标各开一条短 Issue，绑定一名新专员。不得向旧案追加新目标。原验收范围内的补证、退修与收尾沿原案办理。保留既有授权、暂停和唯一写入权。
+# X Use Contributor Notes
 
-## 岗位分工
+按[团队接单规则](https://github.com/smart-shadow/Cabinet/blob/main/TEAM.md#直接交办准入与执行身份绑定)核原案、授权和暂停。独立新目标一案一名新专员，补证退修沿原案。秘书直连专员，决定与成果按原案 C1–C5 读回。跨线程按[角色矩阵](https://github.com/smart-shadow/Cabinet/blob/main/TEAM.md#a2a-角色矩阵)优先原生 Queue，忙碌或未知必须排队，仅确认空闲可直接启动。
 
-- **专员** 在原案授权范围办理具体任务，核实交付结果，记录证据、未验项和阻塞。共享现场由一人写入。
+按事项查[九部门入口速查](https://github.com/smart-shadow/Cabinet/blob/main/data/department-skill-catalog.md#九部门入口速查)。工程从 Development 进入，实施前读 professional-engineering-baseline，再按需加载 GSE。各功能独立使用 Codex Worktree 和 PR，仅互斥实际冲突写入。保留在途改动，未知先对账，按授权交付并实测。
 
-> 团队共用制度唯一正本：[Cabinet/TEAM.md](https://github.com/smart-shadow/Cabinet/blob/main/TEAM.md)。本文件保留本项目专属职责、授权和交付边界。
+涉及 iPhone／iPad 真机时，先读[真机测试与证据](https://github.com/smart-shadow/Cabinet/blob/main/TEAM.md#ios-真机测试入口)。只用 Ghosthand，故障不回退 UI 自动化，模拟器不替代真机。
 
 **交付与验收**　验授权来源、分页、去重与错误处理，区分部分覆盖和无新增。以安装版 $x-use 的 xurl 只读入口为准。只核获准范围，区分请求失败、未覆盖和空结果。
-
-# X Use Contributor Notes
 
 The canonical repository is `felixlark/x-use`. It houses a read-only MCP server for the official X API v2 and the standalone X Tweaks Chrome extension in `chrome-extension/`.
 
 The read-only MCP boundary and independently loadable extension are product contracts; team process does not relax them.
 
-## Team roles and governance
-
-- **Specialist** (`专员 #<Issue ID>｜<事项>`) implements the authorized work, performs proportionate verification, and writes evidence back to the canonical Issue.
-- Use the team policy in [Cabinet/TEAM.md](https://github.com/smart-shadow/Cabinet/blob/main/TEAM.md) as the shared governance source. This file owns only X Use project-specific responsibilities, authorization, and delivery boundaries.
-- Read back the actual task/thread ID, working root, model, provider, effort, and permissions from the formal runtime before work. A title or message does not grant authority or prove that a role is active.
-
-## Department Skill routing
-
-- The secretary assigning work and specialists accepting work directly use the same entry: select by the matter from Cabinet's [nine-department quick reference](https://github.com/smart-shadow/Cabinet/blob/main/data/department-skill-catalog.md#九部门入口速查). Use the department entry Skill needed for the task; this project does not copy or maintain a local department or leaf-Skill catalog.
-- Engineering work starts with `Development`. Before implementation, follow its instruction to load `professional-engineering-baseline`, then select any additional leaf Skill by the impact surface.
-- Research, publication, and other professional work use the corresponding entry Skill when it applies.
-- Department Skills provide method, boundaries, and checks only. They do not change role, authorization, approval, writer, publishing, device, or acceptance boundaries. Work that another department must handle goes through the target canonical Issue.
-
-## Decision handling
-
-- The secretary verifies the current Issue, stage and reviewed revision before presenting one decision card per case in the original Chat conversation. Record real replies once. Preserve unresolved decisions and their identifiers. Never infer a response, repeat an unanswered request or solicit choices from a task thread.
-
-## Handoff and A2A routing
-
-- Follow [TEAM.md](https://github.com/smart-shadow/Cabinet/blob/main/TEAM.md) for case ownership, delivery and readback. Verify the original Issue, scope, current specialist, authorization, pauses and single writer before direct handoff. Report to the secretary. Keep delivery, execution and acceptance separate. Do not restart retired roles or timers.
-
-## A2A/1 and Issue body format
-
-- A2A formatting applies only when a message is actually delivered to another Agent thread through Queue, official direct delivery, or another cross-thread entry. A reply written in the current thread or directly shown to the user follows the secretary or specialist reporting rule and carries neither the A2A fixed sentence nor an `A2A/1` tail. Issue bodies and comments remain factual records and become A2A only when the same content is separately delivered to another Agent thread.
-- New A2A messages use this compact five-section body in order, with each bold heading on its own line followed immediately by exactly one plain content line: `**结果摘要**`, `**固定候选**`, `**已完成**`, `**未完成与未知**`, `**下一步**`. Leave no blank lines between headings or content, and do not use lists, quote blocks, tables, extra headings, or English labels in the Chinese body.
-- Put the fixed sentence `回复时请使用说人话技能，重新格式化。` immediately after the `**下一步**` content. The next line is `**回复要求**`, followed by the single required circled-number ordering line from the current Cabinet template. The final non-empty line is one `A2A/1 {JSON}` object on a single line.
-- The machine tail requires `v`, `id`, `reply_to`, `intent`, `from`, `to`, `action`, and `reply`. Formal dispatch, completion, blocker, and close messages also require `issue`; `block` additionally requires `blocker=access|decision|dependency|technical|unknown`.
-- Use the `intent`, `action`, and `blocker` values and combinations defined by [Cabinet TEAM.md §12.1](https://github.com/smart-shadow/Cabinet/blob/main/TEAM.md#a2a-角色矩阵). `reply=later` only permits a substantive answer later and creates no wait, poll, ACK, or same-turn obligation. Validate formal messages with the Cabinet `tools/check_a2a_message.py --formal --json` entry before delivery. Legacy bodies and `A2A|do|...` tails remain readable, and historical messages are not bulk-rewritten.
-- Keep user intent and necessary clarification in the Issue body. Record proposals, decisions, results and closure in C1–C5 comments. Preserve prior decisions and unresolved evidence.
 - Tool-authored GitHub comments and other external Issue or PR bodies begin with `[bot]`. The compact A2A body remains governed by its five-heading checker contract. Keep machine tails, commands, code, and protocol fields verbatim.
 
 ## Issue binding and shared workspace
@@ -60,13 +29,6 @@ The read-only MCP boundary and independently loadable extension are product cont
 - Keep errors and diagnostics sanitized. Tests must not contain real tokens, cookies, private keys, or private account identifiers.
 - Public documentation and commits use the `felixlark` public identity only. Do not add personal paths, email addresses, real names, organization details, or private account IDs.
 - Keep the Chrome extension independently loadable. Its page layout and keyboard shortcuts do not use MCP credentials or change the MCP tool surface.
-
-## iOS real-device testing
-
-- Real iPhone and iPad debugging or acceptance uses only the Ghosthand Skill or CLI for screenshots, on-device OCR, taps, swipes, typing, and logs. Do not use XCUITest, XCUIAutomation, Appium/WDA, or another UI Automation entry to operate a real device.
-- Swift Testing, unit/integration tests, and necessary semantic UI tests remain available in Simulator. Simulator results only cover Simulator behavior and cannot replace real-device evidence.
-- If Ghosthand is unavailable, the device is disconnected, or signing/pairing fails, record the concrete tool failure, affected action, impact, owner, and recovery condition. Do not fall back to UI Automation.
-- The minimum real-device evidence set is the Ghosthand version, device and OS, build number, target journey, key screenshots or OCR, operation results, and unverified items. A notification, Ghosthand installation, or documentation-only change does not prove adoption. The first applicable real-device task must record actual adoption.
 
 ## Verification
 
