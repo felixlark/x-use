@@ -22,7 +22,7 @@ The read-only MCP boundary and independently loadable extension are product cont
 
 ## Department Skill routing
 
-- Supervisors assigning work and specialists accepting work directly use the same entry: select by the matter from Cabinet's [ten-department quick reference](https://github.com/smart-shadow/Cabinet/blob/main/data/department-skill-catalog.md#十部门入口速查). Use the department entry Skill needed for the task; this project does not copy or maintain a local department or leaf-Skill catalog.
+- The secretary assigning work and specialists accepting work directly use the same entry: select by the matter from Cabinet's [nine-department quick reference](https://github.com/smart-shadow/Cabinet/blob/main/data/department-skill-catalog.md#九部门入口速查). Use the department entry Skill needed for the task; this project does not copy or maintain a local department or leaf-Skill catalog.
 - Engineering work starts with `Development`. Before implementation, follow its instruction to load `professional-engineering-baseline`, then select any additional leaf Skill by the impact surface.
 - Research, publication, and other professional work use the corresponding entry Skill when it applies.
 - Department Skills provide method, boundaries, and checks only. They do not change role, authorization, approval, writer, publishing, device, or acceptance boundaries. Work that another department must handle goes through the target canonical Issue.
@@ -37,7 +37,7 @@ The read-only MCP boundary and independently loadable extension are product cont
 
 ## A2A/1 and Issue body format
 
-- A2A formatting applies only when a message is actually delivered to another Agent thread through Queue, official direct delivery, or another cross-thread entry. A reply written in the current thread or directly shown to the user follows the supervisor or specialist reporting rule and carries neither the A2A fixed sentence nor an `A2A/1` tail. Issue bodies and comments remain factual records and become A2A only when the same content is separately delivered to another Agent thread.
+- A2A formatting applies only when a message is actually delivered to another Agent thread through Queue, official direct delivery, or another cross-thread entry. A reply written in the current thread or directly shown to the user follows the secretary or specialist reporting rule and carries neither the A2A fixed sentence nor an `A2A/1` tail. Issue bodies and comments remain factual records and become A2A only when the same content is separately delivered to another Agent thread.
 - New A2A messages use this compact five-section body in order, with each bold heading on its own line followed immediately by exactly one plain content line: `**结果摘要**`, `**固定候选**`, `**已完成**`, `**未完成与未知**`, `**下一步**`. Leave no blank lines between headings or content, and do not use lists, quote blocks, tables, extra headings, or English labels in the Chinese body.
 - Put the fixed sentence `回复时请使用说人话技能，重新格式化。` immediately after the `**下一步**` content. The next line is `**回复要求**`, followed by the single required circled-number ordering line from the current Cabinet template. The final non-empty line is one `A2A/1 {JSON}` object on a single line.
 - The machine tail requires `v`, `id`, `reply_to`, `intent`, `from`, `to`, `action`, and `reply`. Formal dispatch, completion, blocker, and close messages also require `issue`; `block` additionally requires `blocker=access|decision|dependency|technical|unknown`.
@@ -77,7 +77,7 @@ The read-only MCP boundary and independently loadable extension are product cont
 
 Source, tests, PR checks, installed versions, MCP discovery, and live reads are separate evidence layers. A README, fixture, build, or local unit test does not by itself prove a live X API read; a successful live read does not prove write behavior or authorization.
 
-The supervisor checks the canonical Issue, actual binding, scoped diff, required checks, merged commit, and the evidence appropriate to the change before accepting the result. Root-rule-only changes do not exercise product behavior; their acceptance is the merged rule at the fixed `main` commit/blob plus a readable Issue binding.
+The secretary checks the canonical Issue, actual binding, scoped diff, required checks, merged commit, and the evidence appropriate to the change before accepting the result. Root-rule-only changes do not exercise product behavior; their acceptance is the merged rule at the fixed `main` commit/blob plus a readable Issue binding.
 
 在原案授权范围内，核原帖、账号身份与外发授权。
 
