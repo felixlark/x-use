@@ -43,4 +43,4 @@ The secretary checks the canonical Issue, actual binding, scoped diff, required 
 
 在原案授权范围内，核原帖、账号身份与外发授权。
 
-SmartShadow 错峰巡检时，本组织主管按[主管巡检与上报条件](https://github.com/smart-shadow/Cabinet/blob/main/TEAM.md#a40-巡检与秘书逐案接办)履职，逐项核对本根[主管巡检点](主管巡检点.md)。
+SmartShadow 自然触发本组织巡检时，当轮主管按[主管巡检与上报条件](https://github.com/smart-shadow/Cabinet/blob/main/TEAM.md#a40-巡检与秘书逐案接办)履职，逐项核对本根[主管巡检点](主管巡检点.md)。
