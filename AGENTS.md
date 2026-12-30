@@ -4,7 +4,7 @@
 
 按事项查[九部门入口速查](https://github.com/smart-shadow/Cabinet/blob/main/data/department-skill-catalog.md#九部门入口速查)。工程从 Development 进入，实施前读 professional-engineering-baseline，再按需加载 GSE。各功能独立使用 Codex Worktree 和 PR，仅互斥实际冲突写入。保留在途改动，未知先对账，按授权交付并实测。
 
-涉及 iPhone／iPad 真机时，先读[真机测试与证据](https://github.com/smart-shadow/Cabinet/blob/main/TEAM.md#ios-真机测试入口)。只用 Ghosthand，故障不回退 UI 自动化，模拟器不替代真机。
+涉及 iPhone／iPad 真机时，先读[真机测试与证据](https://github.com/smart-shadow/Cabinet/blob/main/TEAM.md#ios-真机测试入口)。真机操作仅用 Ghosthand。发生故障时，专员记录阻塞并暂停受影响的真机操作，待 Ghosthand 恢复后复验。UI 自动化仅限模拟器，真机验收须有真机实测证据。
 
 **交付与验收**　验授权来源、分页、去重与错误处理，区分部分覆盖和无新增。以安装版 $x-use 的 xurl 只读入口为准。只核获准范围，区分请求失败、未覆盖和空结果。
 
